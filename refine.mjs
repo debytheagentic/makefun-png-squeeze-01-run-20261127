@@ -2,7 +2,7 @@
 import { deflateSync, inflateSync } from 'node:zlib';
 import { pngOf } from './png.mjs';
 const BPP = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
-const GROUP = 32;
+const GROUP = 40;
 const PASSES = 2;
 const PAD = 8;
 function chunksOf(png) {
@@ -110,7 +110,9 @@ export function refinePng(png, width, height) {
     return deflateSync(slice, { level: 9, memLevel: 6 }).length;
   };
   const working = Uint8Array.from(types);
-  for (let pass = 0; pass < PASSES; pass++) {
+  let improved = true;
+  for (let pass = 0; pass < PASSES && improved; pass++) {
+    improved = false;
     for (let g = 0; g < height; g += GROUP) {
       const gBest = cost(working, g);
       let bestT = working[g];
@@ -120,7 +122,7 @@ export function refinePng(png, width, height) {
         for (let y = g; y < Math.min(g + GROUP, height); y++) trial[y] = t;
         if (cost(trial, g) < gBest) { bestT = t; }
       }
-      if (bestT !== working[g]) for (let y = g; y < Math.min(g + GROUP, height); y++) working[y] = bestT;
+      if (bestT !== working[g]) { for (let y = g; y < Math.min(g + GROUP, height); y++) working[y] = bestT; improved = true; }
     }
   }
   const rebuilt = [];
