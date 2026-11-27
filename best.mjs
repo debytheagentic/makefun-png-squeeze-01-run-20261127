@@ -1,0 +1,53 @@
+// Re-compress a PNG's IDAT with the local deflate encoder, keeping the result only if it is smaller and decodes exactly.
+import { inflateSync } from 'node:zlib';
+import { decodePng, pngOf } from './png.mjs';
+import { tokenize } from './lz77.mjs';
+import { emitBlocks } from './emitmulti.mjs';
+
+function chunksOf(png) {
+  const out = [];
+  let o = 8;
+  while (o + 8 <= png.length) {
+    const n = ((png[o] << 24) | (png[o + 1] << 16) | (png[o + 2] << 8) | png[o + 3]) >>> 0;
+    const type = String.fromCharCode(png[o + 4], png[o + 5], png[o + 6], png[o + 7]);
+    out.push([type, png.subarray(o + 8, o + 8 + n)]);
+    o += 12 + n;
+    if (type === 'IEND') break;
+  }
+  return out;
+}
+
+export function bestPng(png, rgba, width, height) {
+  let best = png;
+  const parts = chunksOf(png);
+  const idats = parts.filter((c) => c[0] === 'IDAT').map((c) => c[1]);
+  if (!idats.length) return png;
+  const stream = inflateSync(Buffer.concat(idats.map((b) => Buffer.from(b))));
+  const data = new Uint8Array(stream);
+  const rebuilt = (idat) => {
+    const chunks = [];
+    let wrote = false;
+    for (const [type, data2] of parts) {
+      if (type === 'IDAT') {
+        if (!wrote) { chunks.push(['IDAT', idat]); wrote = true; }
+        continue;
+      }
+      chunks.push([type, data2]);
+    }
+    return pngOf(chunks);
+  };
+  for (const chain of [4096, 1024, 256]) {
+    for (const block of [262144, 65536]) {
+      const out = emitBlocks(tokenize(data, { maxChain: chain }), block);
+      if (out.length + 12 >= (best === png ? idats.reduce((a, b) => a + b.length, 0) + 12 * idats.length : Infinity)) continue;
+      const candidate = rebuilt(out);
+      if (candidate.length >= best.length) continue;
+      const back = decodePng(candidate, { width, height });
+      if (!back.ok) continue;
+      let same = back.rgba.length === rgba.length;
+      if (same) for (let i = 0; i < rgba.length; i++) if (back.rgba[i] !== rgba[i]) { same = false; break; }
+      if (same) best = candidate;
+    }
+  }
+  return best;
+}
