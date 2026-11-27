@@ -16,6 +16,6 @@ for (const id of readdirSync(I).sort()) {
   mkdirSync(join(O, id), { recursive: true });
   writeFileSync(
     join(O, id, 'image.png'),
-    refinePng(bestPng(squeezePng(image.rgba, image.width, image.height), image.rgba, image.width, image.height), image.width, image.height),
+    bestPng(refinePng(squeezePng(image.rgba, image.width, image.height), image.width, image.height), image.rgba, image.width, image.height),
   );
 }
