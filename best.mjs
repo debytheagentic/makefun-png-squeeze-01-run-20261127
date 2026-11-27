@@ -34,6 +34,10 @@ function zlibWrap(raw, plain) {
   return out;
 }
 
+function settingsFor(n) {
+  return n <= 1500000 ? [[16384, 262144], [8192, 262144], [4096, 262144]] : [[8192, 262144], [4096, 262144]];
+}
+
 export function bestPng(png, rgba, width, height) {
   let best = png;
   const parts = chunksOf(png);
@@ -53,8 +57,7 @@ export function bestPng(png, rgba, width, height) {
     }
     return pngOf(chunks);
   };
-  const SETTINGS = [[8192, 262144]];
-  for (const [chain, block] of SETTINGS) {
+  for (const [chain, block] of settingsFor(data.length)) {
     const out = zlibWrap(emitBlocks(tokenize(data, { maxChain: chain }), block), data);
     if (out.length + 12 >= (best === png ? idats.reduce((a, b) => a + b.length, 0) + 12 * idats.length : Infinity)) continue;
     const candidate = rebuilt(out);
