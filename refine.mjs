@@ -140,7 +140,7 @@ export function refinePng(png, width, height) {
         }
         return distinct;
       };
-      const order = [0, 1, 2, 3, 4].sort((p, q) => proxy(p) - proxy(q)).slice(0, 2);
+      const order = [...new Set([working[g], ...[0, 1, 2, 3, 4].sort((p, q) => proxy(p) - proxy(q)).slice(0, 2)])];
       let bestCost = Infinity, bestT = working[g];
       for (const t of order) {
         const trial = Uint8Array.from(working);
