@@ -16,6 +16,23 @@ function chunksOf(png) {
   }
   return out;
 }
+function adler32(d) {
+  let a = 1, b = 0;
+  for (let i = 0; i < d.length; i++) { a += d[i]; if (a >= 65521) a -= 65521; b += a; if (b >= 65521) b -= 65521; }
+  return ((b << 16) | a) >>> 0;
+}
+
+function zlibWrap(raw, plain) {
+  const out = new Uint8Array(raw.length + 6);
+  out[0] = 0x78; out[1] = 0x9c;
+  out.set(raw, 2);
+  const sum = adler32(plain);
+  out[out.length - 4] = (sum >>> 24) & 255;
+  out[out.length - 3] = (sum >>> 16) & 255;
+  out[out.length - 2] = (sum >>> 8) & 255;
+  out[out.length - 1] = sum & 255;
+  return out;
+}
 
 export function bestPng(png, rgba, width, height) {
   let best = png;
@@ -36,18 +53,17 @@ export function bestPng(png, rgba, width, height) {
     }
     return pngOf(chunks);
   };
-  for (const chain of [4096, 1024, 256]) {
-    for (const block of [262144, 65536]) {
-      const out = emitBlocks(tokenize(data, { maxChain: chain }), block);
-      if (out.length + 12 >= (best === png ? idats.reduce((a, b) => a + b.length, 0) + 12 * idats.length : Infinity)) continue;
-      const candidate = rebuilt(out);
-      if (candidate.length >= best.length) continue;
-      const back = decodePng(candidate, { width, height });
-      if (!back.ok) continue;
-      let same = back.rgba.length === rgba.length;
-      if (same) for (let i = 0; i < rgba.length; i++) if (back.rgba[i] !== rgba[i]) { same = false; break; }
-      if (same) best = candidate;
-    }
+  const SETTINGS = [[4096, 262144], [1024, 262144]];
+  for (const [chain, block] of SETTINGS) {
+    const out = zlibWrap(emitBlocks(tokenize(data, { maxChain: chain }), block), data);
+    if (out.length + 12 >= (best === png ? idats.reduce((a, b) => a + b.length, 0) + 12 * idats.length : Infinity)) continue;
+    const candidate = rebuilt(out);
+    if (candidate.length >= best.length) continue;
+    const back = decodePng(candidate, { width, height });
+    if (!back.ok) continue;
+    let same = back.rgba.length === rgba.length;
+    if (same) for (let i = 0; i < rgba.length; i++) if (back.rgba[i] !== rgba[i]) { same = false; break; }
+    if (same) best = candidate;
   }
   return best;
 }
