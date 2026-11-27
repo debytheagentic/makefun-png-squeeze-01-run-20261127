@@ -67,6 +67,7 @@ function filterRows(rows, stride, height, bpp, types) {
   return out;
 }
 export function refinePng(png, width, height) {
+  if (png.length < 20000) return png;
   const parts = chunksOf(png);
   const ihdr = parts.find((c) => c[0] === 'IHDR');
   if (!ihdr) return png;

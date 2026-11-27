@@ -53,7 +53,7 @@ export function bestPng(png, rgba, width, height) {
     }
     return pngOf(chunks);
   };
-  const SETTINGS = [[4096, 262144]];
+  const SETTINGS = [[8192, 262144]];
   for (const [chain, block] of SETTINGS) {
     const out = zlibWrap(emitBlocks(tokenize(data, { maxChain: chain }), block), data);
     if (out.length + 12 >= (best === png ? idats.reduce((a, b) => a + b.length, 0) + 12 * idats.length : Infinity)) continue;
