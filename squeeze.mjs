@@ -9,7 +9,7 @@ import { decodePng, filterRow, ihdrOf, pngOf, signedSum } from './png.mjs';
 const BPP = Object.freeze({ 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 });
 
 /** The setting every candidate is ranked by: one zlib run each, level 6. */
-const RANK = Object.freeze({ level: 6, memLevel: 8, strategy: constants.Z_DEFAULT_STRATEGY });
+const RANK = Object.freeze({ level: 3, memLevel: 8, strategy: constants.Z_DEFAULT_STRATEGY });
 
 /**
  * The settings the ranked winners are re-squeezed at, all at level 9: a symbol buffer of memLevel 5 or 6 splits
