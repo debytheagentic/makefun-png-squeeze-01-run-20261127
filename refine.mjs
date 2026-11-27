@@ -2,7 +2,7 @@
 import { deflateSync, inflateSync } from 'node:zlib';
 import { pngOf } from './png.mjs';
 const BPP = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
-const GROUP = 32;
+const GROUP = 40;
 const PASSES = 1;
 const PAD = 8;
 function chunksOf(png) {
