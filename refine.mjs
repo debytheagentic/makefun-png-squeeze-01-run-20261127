@@ -115,14 +115,41 @@ export function refinePng(png, width, height) {
   for (let pass = 0; pass < PASSES && improved; pass++) {
     improved = false;
     for (let g = 0; g < height; g += GROUP) {
-      const gBest = cost(working, g);
-      let bestT = working[g];
-      for (let t = 0; t < 5; t++) {
-        if (t === working[g]) continue;
+      const proxy = (t) => {
+        const seen = new Uint8Array(256);
+        let distinct = 0;
+        for (let y = g; y < Math.min(g + GROUP, height); y++) {
+          const cur = rows.subarray(y * stride, (y + 1) * stride);
+          const prev = y === 0 ? null : rows.subarray((y - 1) * stride, y * stride);
+          for (let i = 0; i < stride; i++) {
+            const a = i >= bpp ? cur[i - bpp] : 0;
+            const b = prev ? prev[i] : 0;
+            const c = prev && i >= bpp ? prev[i - bpp] : 0;
+            const x = cur[i];
+            let v;
+            if (t === 0) v = x;
+            else if (t === 1) v = (x - a) & 255;
+            else if (t === 2) v = (x - b) & 255;
+            else if (t === 3) v = (x - ((a + b) >> 1)) & 255;
+            else {
+              const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+              v = (x - (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 255;
+            }
+            if (!seen[v]) { seen[v] = 1; distinct++; }
+          }
+        }
+        return distinct;
+      };
+      const order = [0, 1, 2, 3, 4].sort((p, q) => proxy(p) - proxy(q)).slice(0, 2);
+      let bestCost = Infinity, bestT = working[g];
+      for (const t of order) {
         const trial = Uint8Array.from(working);
         for (let y = g; y < Math.min(g + GROUP, height); y++) trial[y] = t;
-        if (cost(trial, g) < gBest) { bestT = t; }
+        const c = cost(trial, g);
+        if (c < bestCost) { bestCost = c; bestT = t; }
       }
+      const keepCost = cost(working, g);
+      if (bestCost >= keepCost) bestT = working[g];
       if (bestT !== working[g]) { for (let y = g; y < Math.min(g + GROUP, height); y++) working[y] = bestT; improved = true; }
     }
   }
