@@ -28,7 +28,7 @@ const TOP_K = 3;
 /** How many bytes written before a row brute force weighs its trials against. */
 const BRUTE_CONTEXT = 32768;
 /** The zlib level brute force weighs a row's trials at. */
-const BRUTE_LEVEL = 4;
+const BRUTE_LEVEL = 9;
 
 /** The image's pixels as 32-bit words (a copy when its bytes do not start on a word boundary). */
 function wordsOf(rgba) {
