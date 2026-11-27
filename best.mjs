@@ -35,7 +35,7 @@ function zlibWrap(raw, plain) {
 }
 
 function settingsFor(n) {
-  return n <= 1500000 ? [[16384, 262144], [8192, 262144], [4096, 262144]] : [[8192, 262144], [4096, 262144]];
+  return n <= 1500000 ? [[16384, 262144], [4096, 262144]] : [[4096, 262144]];
 }
 
 export function bestPng(png, rgba, width, height) {
@@ -66,8 +66,7 @@ export function bestPng(png, rgba, width, height) {
     if (!back.ok) continue;
     let same = back.rgba.length === rgba.length;
     if (same) for (let i = 0; i < rgba.length; i++) if (back.rgba[i] !== rgba[i]) { same = false; break; }
-    if (same) best = candidate;
-    break;
+    if (same) { best = candidate; break; }
   }
   return best;
 }
