@@ -3,6 +3,7 @@ import { deflateSync, inflateSync } from 'node:zlib';
 import { pngOf } from './png.mjs';
 const BPP = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 const GROUP = 32;
+const PASSES = 2;
 const PAD = 8;
 function chunksOf(png) {
   const out = [];
@@ -109,16 +110,18 @@ export function refinePng(png, width, height) {
     return deflateSync(slice, { level: 9, memLevel: 6 }).length;
   };
   const working = Uint8Array.from(types);
-  for (let g = 0; g < height; g += GROUP) {
-    const gBest = cost(working, g);
-    let bestT = working[g];
-    for (let t = 0; t < 5; t++) {
-      if (t === working[g]) continue;
-      const trial = Uint8Array.from(working);
-      for (let y = g; y < Math.min(g + GROUP, height); y++) trial[y] = t;
-      if (cost(trial, g) < gBest) { bestT = t; }
+  for (let pass = 0; pass < PASSES; pass++) {
+    for (let g = 0; g < height; g += GROUP) {
+      const gBest = cost(working, g);
+      let bestT = working[g];
+      for (let t = 0; t < 5; t++) {
+        if (t === working[g]) continue;
+        const trial = Uint8Array.from(working);
+        for (let y = g; y < Math.min(g + GROUP, height); y++) trial[y] = t;
+        if (cost(trial, g) < gBest) { bestT = t; }
+      }
+      if (bestT !== working[g]) for (let y = g; y < Math.min(g + GROUP, height); y++) working[y] = bestT;
     }
-    if (bestT !== working[g]) for (let y = g; y < Math.min(g + GROUP, height); y++) working[y] = bestT;
   }
   const rebuilt = [];
   let wrote = false;
