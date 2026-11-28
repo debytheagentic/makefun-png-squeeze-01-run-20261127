@@ -126,6 +126,48 @@ export function refinePng(png, width, height) {
       if (bestT !== working[g]) for (let y = g; y < Math.min(g + GROUP, height); y++) working[y] = bestT;
     }
   }
+  const pairCost = (a, b) => {
+    const lo = Math.max(0, a - PAD), hi = Math.min(height, b + 1 + PAD);
+    const slice = new Uint8Array((hi - lo) * (stride + 1));
+    let at = 0;
+    for (let y = lo; y < hi; y++) {
+      slice[at] = working[y];
+      at++;
+      const cur = rows.subarray(y * stride, (y + 1) * stride);
+      const prev = y === 0 ? null : rows.subarray((y - 1) * stride, y * stride);
+      for (let i = 0; i < stride; i++) {
+        const left = i >= bpp ? cur[i - bpp] : 0;
+        const up = prev ? prev[i] : 0;
+        const ul = prev && i >= bpp ? prev[i - bpp] : 0;
+        const x = cur[i];
+        let v;
+        if (working[y] === 0) v = x;
+        else if (working[y] === 1) v = (x - left) & 255;
+        else if (working[y] === 2) v = (x - up) & 255;
+        else if (working[y] === 3) v = (x - ((left + up) >> 1)) & 255;
+        else {
+          const p = left + up - ul, pa = Math.abs(p - left), pb = Math.abs(p - up), pc = Math.abs(p - ul);
+          v = (x - (pa <= pb && pa <= pc ? left : pb <= pc ? up : ul)) & 255;
+        }
+        slice[at] = v;
+        at++;
+      }
+    }
+    return deflateSync(slice, { level: 9, memLevel: 6 }).length;
+  };
+  for (let g = GROUP; g < height; g += GROUP) {
+    const a = g - 1, b = g;
+    const before = pairCost(a, b);
+    const ta = working[a], tb = working[b];
+    for (const [na, nb] of [[tb, ta], [tb, tb], [ta, ta]]) {
+      if (na === ta && nb === tb) continue;
+      working[a] = na;
+      working[b] = nb;
+      if (pairCost(a, b) < before) break;
+      working[a] = ta;
+      working[b] = tb;
+    }
+  }
   const rebuilt = [];
   let wrote = false;
   for (const [type, d] of parts) {
