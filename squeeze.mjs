@@ -148,9 +148,9 @@ function paletteForm(rgba, colours, order) {
 /** The palette orderings tried, each its own candidate: by count, by first appearance in raster order, by luminance. */
 const PALETTE_ORDERS = Object.freeze(['count', 'first', 'luminance']);
 /** The filterings a palette form is tried with. */
-const PALETTE_FILTERS = Object.freeze([0, 'minsum', 'entropy', 'pairs']);
+const PALETTE_FILTERS = Object.freeze([0, 'minsum', 'pairs']);
 /** The filterings a channel form is tried with: unfiltered, the fixed filters, the heuristics, brute force. */
-const CHANNEL_FILTERS = Object.freeze([0, 1, 2, 4, 'minsum', 'entropy', 'pairs', 'brute']);
+const CHANNEL_FILTERS = Object.freeze([0, 1, 2, 4, 'minsum', 'pairs', 'brute']);
 
 /** The candidates an image is screened in: each {colourType, bpp, samples, plte, trns, choice}. */
 function candidates(rgba, width, height) {
@@ -193,18 +193,6 @@ function pairsOf(row, seen, stamp) {
   return n;
 }
 
-/** The entropy heuristic's cost: the row's residual histogram priced at its own entropy, in bits. */
-function entropyOf(row, counts) {
-  counts.fill(0);
-  for (let i = 0; i < row.length; i++) counts[row[i]]++;
-  let bits = 0;
-  for (let v = 0; v < 256; v++) {
-    const n = counts[v];
-    if (n !== 0) bits -= n * Math.log2(n / row.length);
-  }
-  return bits;
-}
-
 /**
  * The raw data of an image of `samples` (height rows of width x bpp samples), each row behind its filter byte, by
  * `choice`: a filter type (0 to 4) for every row, or 'minsum', 'pairs' or 'brute', the lower type on a tie.
@@ -217,7 +205,6 @@ function filtered(samples, width, height, bpp, choice, raw = new Uint8Array(heig
     return row;
   });
   const seen = new Uint32Array(65536);
-  const counts = new Uint32Array(256);
   let stamp = 0;
   for (let y = 0; y < height; y++) {
     const cur = samples.subarray(y * stride, (y + 1) * stride);
@@ -236,7 +223,6 @@ function filtered(samples, width, height, bpp, choice, raw = new Uint8Array(heig
       let cost;
       if (choice === 'minsum') cost = signedSum(trial[t].subarray(1));
       else if (choice === 'pairs') cost = pairsOf(trial[t].subarray(1), seen, ++stamp);
-      else if (choice === 'entropy') cost = entropyOf(trial[t].subarray(1), counts);
       else cost = deflateSync(trial[t], before.length === 0 ? { level: BRUTE_LEVEL, memLevel: 9 } : { level: BRUTE_LEVEL, memLevel: 9, dictionary: before }).length;
       if (cost < best) {
         best = cost;
