@@ -72,6 +72,9 @@ function header(bits, tokens, final) {
   for (let i = 285; i >= 257; i--) if (litLens[i]) { hlit = i + 1; break; }
   let hdist = 1;
   for (let i = 29; i >= 0; i--) if (distLens[i]) { hdist = i + 1; break; }
+  let usedDist = 0;
+  for (let i = 29; i >= 0; i--) if (df[i]) { usedDist = i + 1; break; }
+  if (hdist > usedDist && usedDist > 0) hdist = usedDist;
   if (hdist === 1 && !distLens[0]) { distLens = Uint8Array.from(distLens); distLens[0] = 1; distLens[1] = 1; hdist = 2; }
   const seq = rle(litLens, distLens, hlit, hdist);
   const cf = new Uint32Array(19);
@@ -96,6 +99,11 @@ export function emitBlocks(tokens, blockBytes = 262144) {
   }
   if (cur.length) blocks.push(cur);
   if (!blocks.length) blocks.push([]);
+  for (let i = 1; i < blocks.length; i++) {
+    let raw = 0;
+    for (const t of blocks[i]) raw += typeof t === 'number' ? 1 : t.len;
+    if (raw < 16384) { blocks[i - 1].push(...blocks[i]); blocks.splice(i, 1); i--; }
+  }
   const bits = new Bits();
   for (let b = 0; b < blocks.length; b++) {
     const last = b === blocks.length - 1;
