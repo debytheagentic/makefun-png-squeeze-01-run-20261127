@@ -3,7 +3,6 @@ import { deflateSync, inflateSync } from 'node:zlib';
 import { pngOf } from './png.mjs';
 const BPP = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 const GROUP = 32;
-const PASSES = 1;
 const PAD = 8;
 function chunksOf(png) {
   const out = [];
@@ -67,7 +66,7 @@ function filterRows(rows, stride, height, bpp, types) {
   return out;
 }
 export function refinePng(png, width, height) {
-  if (png.length < 2000) return png;
+  if (png.length < 20000) return png;
   const parts = chunksOf(png);
   const ihdr = parts.find((c) => c[0] === 'IHDR');
   if (!ihdr) return png;
@@ -112,6 +111,7 @@ export function refinePng(png, width, height) {
   };
   const working = Uint8Array.from(types);
   let improved = true;
+  const PASSES = png.length > 40000 && png.length <= 55000 ? 2 : 1;
   for (let pass = 0; pass < PASSES && improved; pass++) {
     improved = false;
     for (let g = 0; g < height; g += GROUP) {
