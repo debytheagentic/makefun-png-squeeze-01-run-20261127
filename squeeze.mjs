@@ -19,7 +19,6 @@ const RANK = Object.freeze({ level: 6, memLevel: 8, strategy: constants.Z_DEFAUL
 const GRID = Object.freeze([
   Object.freeze({ level: 9, memLevel: 5, strategy: constants.Z_DEFAULT_STRATEGY }),
   Object.freeze({ level: 9, memLevel: 6, strategy: constants.Z_DEFAULT_STRATEGY }),
-  Object.freeze({ level: 9, memLevel: 5, strategy: constants.Z_FILTERED }),
   Object.freeze({ level: 9, memLevel: 6, strategy: constants.Z_FILTERED }),
 ]);
 
