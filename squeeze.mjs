@@ -150,7 +150,7 @@ const PALETTE_ORDERS = Object.freeze(['count', 'first', 'luminance']);
 /** The filterings a palette form is tried with. */
 const PALETTE_FILTERS = Object.freeze([0, 'minsum', 'pairs']);
 /** The filterings a channel form is tried with: unfiltered, the fixed filters, the heuristics, brute force. */
-const CHANNEL_FILTERS = Object.freeze([0, 1, 2, 4, 'minsum', 'pairs']);
+const CHANNEL_FILTERS = Object.freeze([0, 1, 2, 3, 4, 'minsum', 'pairs', 'brute']);
 const GREY_FILTERS = Object.freeze([0, 1, 2, 4, 'minsum', 'pairs', 'brute']);
 
 /** The candidates an image is screened in: each {colourType, bpp, samples, plte, trns, choice}. */
