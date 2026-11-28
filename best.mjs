@@ -35,7 +35,9 @@ function zlibWrap(raw, plain) {
 }
 
 function settingsFor(n) {
-  return n <= 30000 ? [[16384, 262144], [8192, 262144]] : [[8192, 262144]];
+  if (n <= 30000) return [[32768, 262144], [16384, 262144], [8192, 262144]];
+  if (n <= 60000) return [[16384, 262144], [8192, 262144]];
+  return [[8192, 262144]];
 }
 
 export function bestPng(png, rgba, width, height) {

@@ -111,7 +111,7 @@ export function refinePng(png, width, height) {
   };
   const working = Uint8Array.from(types);
   let improved = true;
-  const PASSES = png.length > 40000 && png.length <= 55000 ? 2 : 1;
+  const PASSES = 1;
   for (let pass = 0; pass < PASSES && improved; pass++) {
     improved = false;
     for (let g = 0; g < height; g += GROUP) {
