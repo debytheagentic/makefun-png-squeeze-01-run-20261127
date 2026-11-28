@@ -71,19 +71,24 @@ function parse(bytes, m, bestLen, bestDist, maxOps) {
   return out;
 }
 
-export function optimalTokens(bytes, { maxChain = 64, iterations = 2, maxOps = 200000000 } = {}) {
+export function optimalTokens(bytes, { maxChain = 64, iterations = 4, maxOps = 200000000 } = {}) {
   const greedy = tokenize(bytes);
   const n = bytes.length;
   if (n === 0 || n > 4000000) return greedy;
   const { bestLen, bestDist } = analyze(bytes, { maxChain });
   let cur = greedy;
+  let best = greedy;
+  let bestSize = emitBlock(greedy).length;
   for (let it = 0; it < Math.max(1, iterations); it++) {
-    const t = parse(bytes, model(cur), bestLen, bestDist, maxOps);
+    const m = model(cur);
+    const t = parse(bytes, m, bestLen, bestDist, maxOps);
     if (!t) break;
+    const size = emitBlock(t).length;
+    if (size < bestSize) { best = t; bestSize = size; }
     cur = t;
+    if (t === greedy) break;
   }
-  if (cur === greedy) return greedy;
-  return emitBlock(cur).length <= emitBlock(greedy).length ? cur : greedy;
+  return best;
 }
 
 export function encodeOptimal(bytes) {
