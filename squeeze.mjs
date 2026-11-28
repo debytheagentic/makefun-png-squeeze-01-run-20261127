@@ -150,7 +150,8 @@ const PALETTE_ORDERS = Object.freeze(['count', 'first', 'luminance']);
 /** The filterings a palette form is tried with. */
 const PALETTE_FILTERS = Object.freeze([0, 'minsum', 'pairs']);
 /** The filterings a channel form is tried with: unfiltered, the fixed filters, the heuristics, brute force. */
-const CHANNEL_FILTERS = Object.freeze([0, 1, 2, 4, 'minsum', 'pairs', 'brute']);
+const CHANNEL_FILTERS = Object.freeze([0, 1, 2, 4, 'minsum', 'pairs']);
+const GREY_FILTERS = Object.freeze([0, 1, 2, 4, 'minsum', 'pairs', 'brute']);
 
 /** The candidates an image is screened in: each {colourType, bpp, samples, plte, trns, choice}. */
 function candidates(rgba, width, height) {
@@ -176,7 +177,8 @@ function candidates(rgba, width, height) {
     if (key !== null) trns = Uint8Array.of(0, key >>> 16, 0, (key >>> 8) & 0xff, 0, key & 0xff);
   }
   const samples = samplesOf(rgba, colourType);
-  for (const choice of CHANNEL_FILTERS) out.push({ colourType, bpp: BPP[colourType], samples, plte: null, trns, order: null, choice });
+  const chosen = colourType === 0 ? GREY_FILTERS : CHANNEL_FILTERS;
+  for (const choice of chosen) out.push({ colourType, bpp: BPP[colourType], samples, plte: null, trns, order: null, choice });
   return out;
 }
 
