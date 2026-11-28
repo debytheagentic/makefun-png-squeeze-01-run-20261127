@@ -26,7 +26,7 @@ const GRID = Object.freeze([
 /** How many of the ranked candidates are re-squeezed by the grid. */
 const TOP_K = 3;
 /** How many bytes written before a row brute force weighs its trials against. */
-const BRUTE_CONTEXT = 16384;
+const BRUTE_CONTEXT = 32768;
 /** The zlib level brute force weighs a row's trials at. */
 const BRUTE_LEVEL = 4;
 
