@@ -60,7 +60,7 @@ export function bestPng(png, rgba, width, height) {
     return pngOf(chunks);
   };
   for (const [chain, block] of settingsFor(png.length)) {
-    const out = zlibWrap(emitBlocks(tokenize(data, { maxChain: chain }), block), data);
+    const out = zlibWrap(emitBlocks(tokenize(data, { maxChain: chain }), block, data), data);
     if (out.length + 12 >= (best === png ? idats.reduce((a, b) => a + b.length, 0) + 12 * idats.length : Infinity)) continue;
     const candidate = rebuilt(out);
     if (candidate.length >= best.length) continue;

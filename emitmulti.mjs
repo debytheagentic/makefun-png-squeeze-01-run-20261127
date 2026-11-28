@@ -22,6 +22,13 @@ class Bits {
     for (let i = 0; i < n; i++) r |= ((v >> i) & 1) << (n - 1 - i);
     this.put(r, n);
   }
+  align() {
+    if (this.n > 0) { this.out.push(this.acc); this.acc = 0; this.n = 0; }
+  }
+  raw(bytes) {
+    this.align();
+    for (let i = 0; i < bytes.length; i++) this.out.push(bytes[i]);
+  }
   done() {
     if (this.n > 0) { this.out.push(this.acc); this.acc = 0; this.n = 0; }
     return Uint8Array.from(this.out);
@@ -86,7 +93,23 @@ function header(bits, tokens, final) {
   return { litLens, distLens, litCodes: canonical(litLens), distCodes: canonical(distLens) };
 }
 
-export function emitBlocks(tokens, blockBytes = 262144) {
+function writeBlock(bits, tokens, final) {
+  const { litLens, distLens, litCodes, distCodes } = header(bits, tokens, final);
+  for (const t of tokens) {
+    if (typeof t === 'number') { bits.code(litCodes[t], litLens[t]); continue; }
+    const ls = lenSymbol(t.len);
+    bits.code(litCodes[257 + ls], litLens[257 + ls]);
+    if (LE[ls]) bits.put(t.len - LB[ls], LE[ls]);
+    const ds = distSymbol(t.dist);
+    bits.code(distCodes[ds], distLens[ds]);
+    if (DE[ds]) bits.put(t.dist - DB[ds], DE[ds]);
+  }
+  bits.code(litCodes[256], litLens[256]);
+}
+
+const rawLenOf = (block) => block.reduce((a, t) => a + (typeof t === 'number' ? 1 : t.len), 0);
+
+export function emitBlocks(tokens, blockBytes = 262144, source = null) {
   const blocks = [];
   let cur = [], used = 0;
   for (const t of tokens) {
@@ -97,19 +120,27 @@ export function emitBlocks(tokens, blockBytes = 262144) {
   if (cur.length) blocks.push(cur);
   if (!blocks.length) blocks.push([]);
   const bits = new Bits();
+  let offset = 0;
   for (let b = 0; b < blocks.length; b++) {
     const last = b === blocks.length - 1;
-    const { litLens, distLens, litCodes, distCodes } = header(bits, blocks[b], last);
-    for (const t of blocks[b]) {
-      if (typeof t === 'number') { bits.code(litCodes[t], litLens[t]); continue; }
-      const ls = lenSymbol(t.len);
-      bits.code(litCodes[257 + ls], litLens[257 + ls]);
-      if (LE[ls]) bits.put(t.len - LB[ls], LE[ls]);
-      const ds = distSymbol(t.dist);
-      bits.code(distCodes[ds], distLens[ds]);
-      if (DE[ds]) bits.put(t.dist - DB[ds], DE[ds]);
+    const rawLen = rawLenOf(blocks[b]);
+    let store = false;
+    if (source && rawLen <= 65535) {
+      const scratch = new Bits();
+      writeBlock(scratch, blocks[b], last);
+      const dynamicBytes = scratch.out.length + (scratch.n > 0 ? 1 : 0);
+      store = rawLen + 5 < dynamicBytes;
     }
-    bits.code(litCodes[256], litLens[256]);
+    if (store) {
+      bits.put(last ? 1 : 0, 1);
+      bits.put(0, 2);
+      bits.align();
+      bits.raw([rawLen & 255, (rawLen >> 8) & 255, ~rawLen & 255, (~rawLen >> 8) & 255]);
+      for (let i = 0; i < rawLen; i++) bits.out.push(source[offset + i]);
+    } else {
+      writeBlock(bits, blocks[b], last);
+    }
+    offset += rawLen;
   }
   return bits.done();
 }
