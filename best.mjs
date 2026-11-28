@@ -35,6 +35,7 @@ function zlibWrap(raw, plain) {
 }
 
 function settingsFor(n) {
+  if (n <= 15000) return [[32768, 393216], [32768, 262144]];
   if (n <= 30000) return [[32768, 262144], [16384, 262144], [8192, 262144]];
   if (n <= 60000) return [[16384, 262144], [8192, 262144]];
   return [[8192, 262144]];
@@ -59,7 +60,8 @@ export function bestPng(png, rgba, width, height) {
     }
     return pngOf(chunks);
   };
-  for (const [chain, block] of settingsFor(png.length)) {
+  const grid = settingsFor(png.length);
+  for (const [chain, block] of grid) {
     const out = zlibWrap(emitBlocks(tokenize(data, { maxChain: chain }), block), data);
     if (out.length + 12 >= (best === png ? idats.reduce((a, b) => a + b.length, 0) + 12 * idats.length : Infinity)) continue;
     const candidate = rebuilt(out);
@@ -68,7 +70,7 @@ export function bestPng(png, rgba, width, height) {
     if (!back.ok) continue;
     let same = back.rgba.length === rgba.length;
     if (same) for (let i = 0; i < rgba.length; i++) if (back.rgba[i] !== rgba[i]) { same = false; break; }
-    if (same) { best = candidate; break; }
+    if (same) { best = candidate; if (png.length > 15000) break; }
   }
   return best;
 }
